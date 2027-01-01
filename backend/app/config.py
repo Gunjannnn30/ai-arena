@@ -1,8 +1,15 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_db_url() -> str:
+    if os.environ.get("VERCEL"):
+        return "sqlite:////tmp/ai_arena.db"
+    return "sqlite:///./ai_arena.db"
 
 
 class Settings(BaseSettings):
@@ -10,7 +17,7 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     app_name: str = "AI Arena API"
-    database_url: str = "sqlite:///./ai_arena.db"
+    database_url: str = _default_db_url()
     session_secret: str = "dev-only-change-in-production-ai-arena-secret-key"
     cookie_secure: bool = False
     csrf_enabled: bool = True

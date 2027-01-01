@@ -161,6 +161,7 @@ def create_benchmark(
         db.commit()
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 
+    db.refresh(run)
     return _serialize_run(run)
 
 

@@ -458,6 +458,14 @@ def _run_job(run_id: str) -> None:
 
 
 def submit_benchmark_job(run_id: str) -> None:
+    import os
+
+    # Serverless environments (e.g., Vercel) freeze background threads after returning
+    # the HTTP response, so execute bounded jobs inline within the request lifecycle.
+    if os.environ.get("VERCEL"):
+        _run_job(run_id)
+        return
+
     global _ACTIVE_JOB_COUNT
     settings = get_settings()
     with _ACTIVE_JOBS_LOCK:
