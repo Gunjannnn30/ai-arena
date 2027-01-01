@@ -12,6 +12,8 @@ venv/
 # Databases & local state
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 backend/data/
