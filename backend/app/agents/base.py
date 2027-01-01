@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-GameType = Literal["connect_four", "gridworld"]
+GameType = Literal["connect_four", "gridworld", "othello", "2048"]
 InfoAccess = Literal["full_board", "known_map", "interaction_only", "prompt_state"]
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import statistics
 import threading
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,11 +18,14 @@ from app.agents.gridworld_agents import (
     run_qlearning_policy,
     run_random_gridworld,
 )
-from app.agents.registry import get_connect_four_agent
+from app.agents.mcts.othello_agents import parse_move_key
+from app.agents.registry import get_2048_agent, get_connect_four_agent, get_othello_agent
 from app.config import get_settings
 from app.database import SessionLocal
 from app.games.connect_four.engine import ConnectFourState
+from app.games.game2048.engine import Direction, Game2048State, max_tile
 from app.games.gridworld.maps import generate_seeded_map, get_heldout_eval_maps, get_preset_maps
+from app.games.othello.engine import OthelloState
 from app.learning.q_learning import load_artifact
 from app.models.entities import BenchmarkResult, BenchmarkRun, GridWorldMapRecord, ModelArtifact
 
@@ -403,6 +407,307 @@ def execute_gridworld_benchmark(
     return summary
 
 
+def execute_othello_benchmark(
+    *,
+    run_id: str,
+    agent_a_id: str,
+    agent_b_id: str,
+    total_matches: int,
+    seed: int,
+    depth_a: int,
+    depth_b: int,
+    simulations_a: int,
+    simulations_b: int,
+    time_limit_ms: int,
+    db: Session,
+) -> dict[str, Any]:
+    agent_a = get_othello_agent(agent_a_id)
+    agent_b = get_othello_agent(agent_b_id)
+
+    wins_a = wins_b = draws = timeouts = 0
+    latencies_a: list[float] = []
+    latencies_b: list[float] = []
+    nodes_a_total = nodes_b_total = sims_a_total = sims_b_total = 0
+    batch: list[BenchmarkResult] = []
+    cancelled = False
+
+    for i in range(total_matches):
+        if i % 4 == 0:
+            run_obj = db.get(BenchmarkRun, run_id)
+            if run_obj:
+                db.refresh(run_obj)
+            if run_obj and run_obj.cancel_requested:
+                cancelled = True
+                break
+
+        a_is_first = (i % 2 == 0)
+        p1_id, p2_id = (agent_a_id, agent_b_id) if a_is_first else (agent_b_id, agent_a_id)
+        p1_agent, p2_agent = (agent_a, agent_b) if a_is_first else (agent_b, agent_a)
+        p1_depth, p2_depth = (depth_a, depth_b) if a_is_first else (depth_b, depth_a)
+        p1_sims, p2_sims = (simulations_a, simulations_b) if a_is_first else (simulations_b, simulations_a)
+
+        state = OthelloState()
+        mlat_a: list[float] = []
+        mlat_b: list[float] = []
+        mn_a = mn_b = ms_a = ms_b = 0
+        m_timeout = False
+        match_seed = seed + i * 131
+
+        while not state.is_terminal:
+            is_p1 = state.current_player == 1
+            cur_agent = p1_agent if is_p1 else p2_agent
+            cur_depth = p1_depth if is_p1 else p2_depth
+            cur_sims = p1_sims if is_p1 else p2_sims
+            is_a = (is_p1 and a_is_first) or (not is_p1 and not a_is_first)
+
+            dec = cur_agent.choose_move(
+                state,
+                seed=match_seed + state.move_count,
+                depth=cur_depth,
+                simulations=cur_sims,
+                time_limit_ms=time_limit_ms,
+                include_tree=False,
+            )
+            if dec.timed_out:
+                m_timeout = True
+            r, c = parse_move_key(str(dec.selected_action))
+            state.apply_move(r, c, actor_id=cur_agent.agent_id)
+            sims_done = int(dec.diagnostics.get("simulations_completed", 0))
+
+            if is_a:
+                mlat_a.append(dec.decision_time_ms)
+                latencies_a.append(dec.decision_time_ms)
+                mn_a += dec.nodes_expanded
+                ms_a += sims_done
+            else:
+                mlat_b.append(dec.decision_time_ms)
+                latencies_b.append(dec.decision_time_ms)
+                mn_b += dec.nodes_expanded
+                ms_b += sims_done
+
+        if m_timeout:
+            timeouts += 1
+        nodes_a_total += mn_a
+        nodes_b_total += mn_b
+        sims_a_total += ms_a
+        sims_b_total += ms_b
+
+        p1_discs, p2_discs = state.disc_counts()
+        if state.status == "draw":
+            outcome = "draw"
+            winner = None
+            draws += 1
+        else:
+            p1_won = state.status == "player_1_win"
+            winner = p1_id if p1_won else p2_id
+            if (p1_won and a_is_first) or (not p1_won and not a_is_first):
+                outcome = "agent_a_win"
+                wins_a += 1
+            else:
+                outcome = "agent_b_win"
+                wins_b += 1
+
+        batch.append(
+            BenchmarkResult(
+                run_id=run_id,
+                match_index=i + 1,
+                first_player_agent=p1_id,
+                second_player_agent=p2_id,
+                winner_agent=winner,
+                outcome=outcome,
+                steps=state.move_count,
+                reward=float(p1_discs - p2_discs) if a_is_first else float(p2_discs - p1_discs),
+                mean_latency_a_ms=round(statistics.mean(mlat_a), 3) if mlat_a else 0.0,
+                mean_latency_b_ms=round(statistics.mean(mlat_b), 3) if mlat_b else 0.0,
+                nodes_a=mn_a,
+                nodes_pruned_a=ms_a,
+                nodes_b=mn_b,
+                nodes_pruned_b=ms_b,
+                timed_out=m_timeout,
+                details_json={"seed": match_seed, "a_is_first": a_is_first, "p1_discs": p1_discs, "p2_discs": p2_discs},
+            )
+        )
+        if len(batch) >= 4 or i == total_matches - 1:
+            db.add_all(batch)
+            batch.clear()
+            run_row = db.get(BenchmarkRun, run_id)
+            if run_row:
+                run_row.completed_matches = i + 1
+            db.commit()
+
+    played = wins_a + wins_b + draws
+    return {
+        "game": "othello",
+        "sample_size": played,
+        "requested_matches": total_matches,
+        "cancelled": cancelled,
+        "alternated_positions": True,
+        "opening": "standard_4_disc",
+        "seed": seed,
+        "agent_a": {
+            "id": agent_a_id,
+            "version": agent_a.version,
+            "depth": depth_a,
+            "simulations_per_move": simulations_a if agent_a_id == "oth_mcts" else 0,
+            "wins": wins_a,
+            "losses": wins_b,
+            "draws": draws,
+            "win_rate": round(wins_a / played, 4) if played else 0.0,
+            "win_rate_ci_95": list(wilson_ci_95(wins_a, played)),
+            "mean_latency_ms": round(statistics.mean(latencies_a), 3) if latencies_a else 0.0,
+            "median_latency_ms": percentile(latencies_a, 50),
+            "p95_latency_ms": percentile(latencies_a, 95),
+            "nodes_explored": nodes_a_total,
+            "simulations_total": sims_a_total,
+        },
+        "agent_b": {
+            "id": agent_b_id,
+            "version": agent_b.version,
+            "depth": depth_b,
+            "simulations_per_move": simulations_b if agent_b_id == "oth_mcts" else 0,
+            "wins": wins_b,
+            "losses": wins_a,
+            "draws": draws,
+            "win_rate": round(wins_b / played, 4) if played else 0.0,
+            "win_rate_ci_95": list(wilson_ci_95(wins_b, played)),
+            "mean_latency_ms": round(statistics.mean(latencies_b), 3) if latencies_b else 0.0,
+            "median_latency_ms": percentile(latencies_b, 50),
+            "p95_latency_ms": percentile(latencies_b, 95),
+            "nodes_explored": nodes_b_total,
+            "simulations_total": sims_b_total,
+        },
+        "timeout_rate": round(timeouts / played, 4) if played else 0.0,
+        "methodology_notes": [
+            "Players alternate Black (first) and White (second) every match from the standard 4-disc opening.",
+            "MCTS uses uniform random rollouts (not trained RL); values reflect empirical rollout estimators.",
+            "95% confidence intervals use the Wilson score interval for binomial proportions.",
+        ],
+    }
+
+
+def execute_2048_benchmark(
+    *,
+    run_id: str,
+    agent_a_id: str,
+    total_episodes: int,
+    seed: int,
+    depth_a: int,
+    time_limit_ms: int,
+    db: Session,
+) -> dict[str, Any]:
+    agent = get_2048_agent(agent_a_id)
+    scores: list[int] = []
+    moves_list: list[int] = []
+    tiles: list[int] = []
+    latencies: list[float] = []
+    nodes_total = chance_total = timeouts = reached_2048 = 0
+    batch: list[BenchmarkResult] = []
+    cancelled = False
+
+    for i in range(total_episodes):
+        if i % 4 == 0:
+            run_obj = db.get(BenchmarkRun, run_id)
+            if run_obj:
+                db.refresh(run_obj)
+            if run_obj and run_obj.cancel_requested:
+                cancelled = True
+                break
+
+        ep_seed = seed + i * 53
+        state = Game2048State.new_game(seed=ep_seed)
+        ep_lat: list[float] = []
+        ep_nodes = ep_chance = 0
+        ep_timeout = False
+        # Cap moves per episode to stay cleanly inside serverless budgets
+        max_moves = 650
+
+        while state.status == "in_progress" and state.move_count < max_moves:
+            dec = agent.choose_move(
+                state,
+                seed=ep_seed + state.move_count,
+                depth=depth_a,
+                time_limit_ms=min(time_limit_ms, 500),
+                include_tree=False,
+            )
+            if dec.timed_out:
+                ep_timeout = True
+            direction: Direction = str(dec.selected_action)  # type: ignore[assignment]
+            state.apply_move(direction, actor_id=agent_a_id)
+            ep_lat.append(dec.decision_time_ms)
+            latencies.append(dec.decision_time_ms)
+            ep_nodes += dec.nodes_expanded
+            ep_chance += int(dec.diagnostics.get("chance_nodes", 0))
+
+        peak = max_tile(state.board)
+        if peak >= 2048:
+            reached_2048 += 1
+        if ep_timeout:
+            timeouts += 1
+        scores.append(state.score)
+        moves_list.append(state.move_count)
+        tiles.append(peak)
+        nodes_total += ep_nodes
+        chance_total += ep_chance
+
+        batch.append(
+            BenchmarkResult(
+                run_id=run_id,
+                match_index=i + 1,
+                first_player_agent=agent_a_id,
+                second_player_agent=None,
+                winner_agent=agent_a_id if peak >= 2048 else None,
+                outcome="success" if peak >= 2048 else "complete",
+                steps=state.move_count,
+                reward=float(state.score),
+                mean_latency_a_ms=round(statistics.mean(ep_lat), 3) if ep_lat else 0.0,
+                nodes_a=ep_nodes,
+                nodes_pruned_a=ep_chance,
+                timed_out=ep_timeout,
+                details_json={"seed": ep_seed, "max_tile": peak},
+            )
+        )
+        if len(batch) >= 4 or i == total_episodes - 1:
+            db.add_all(batch)
+            batch.clear()
+            run_row = db.get(BenchmarkRun, run_id)
+            if run_row:
+                run_row.completed_matches = i + 1
+            db.commit()
+
+    played = len(scores)
+    tile_dist = {str(k): v for k, v in sorted(Counter(tiles).items())}
+    return {
+        "game": "2048",
+        "sample_size": played,
+        "requested_matches": total_episodes,
+        "cancelled": cancelled,
+        "seed": seed,
+        "agent_a": {
+            "id": agent_a_id,
+            "version": agent.version,
+            "depth": depth_a,
+            "mean_score": round(statistics.mean(scores), 1) if scores else 0.0,
+            "median_score": round(statistics.median(scores), 1) if scores else 0.0,
+            "max_score": max(scores) if scores else 0,
+            "highest_tile_observed": max(tiles) if tiles else 0,
+            "max_tile_distribution": tile_dist,
+            "rate_2048": round(reached_2048 / played, 4) if played else 0.0,
+            "rate_2048_ci_95": list(wilson_ci_95(reached_2048, played)),
+            "mean_moves": round(statistics.mean(moves_list), 1) if moves_list else 0.0,
+            "mean_latency_ms": round(statistics.mean(latencies), 3) if latencies else 0.0,
+            "median_latency_ms": percentile(latencies, 50),
+            "p95_latency_ms": percentile(latencies, 95),
+            "nodes_explored": nodes_total,
+            "chance_nodes": chance_total,
+        },
+        "timeout_rate": round(timeouts / played, 4) if played else 0.0,
+        "methodology_notes": [
+            "Episodes use paired seeds (seed + i * 53); once agents choose different moves, spawned tiles diverge stochastically.",
+            "Expectimax chance nodes weight tile 2 (90%) and tile 4 (10%); empty-cell branching caps are disclosed.",
+        ],
+    }
+
+
 def _run_job(run_id: str) -> None:
     global _ACTIVE_JOB_COUNT
     db = SessionLocal()
@@ -425,6 +730,30 @@ def _run_job(run_id: str) -> None:
                 depth_a=int(cfg.get("depth_a", 3)),
                 depth_b=int(cfg.get("depth_b", 3)),
                 time_limit_ms=int(cfg.get("time_limit_ms", 1500)),
+                db=db,
+            )
+        elif run.game == "othello":
+            summary = execute_othello_benchmark(
+                run_id=run_id,
+                agent_a_id=run.agent_a,
+                agent_b_id=run.agent_b or "oth_random",
+                total_matches=run.total_matches,
+                seed=run.seed,
+                depth_a=int(cfg.get("depth_a", 2)),
+                depth_b=int(cfg.get("depth_b", 2)),
+                simulations_a=int(cfg.get("simulations_a", 80)),
+                simulations_b=int(cfg.get("simulations_b", 80)),
+                time_limit_ms=int(cfg.get("time_limit_ms", 1500)),
+                db=db,
+            )
+        elif run.game == "2048":
+            summary = execute_2048_benchmark(
+                run_id=run_id,
+                agent_a_id=run.agent_a,
+                total_episodes=run.total_matches,
+                seed=run.seed,
+                depth_a=int(cfg.get("depth_a", 2)),
+                time_limit_ms=int(cfg.get("time_limit_ms", 500)),
                 db=db,
             )
         else:

@@ -1,0 +1,82 @@
+[
+  {
+    "matchup": "oth_greedy vs oth_random",
+    "matches": 10,
+    "seed": 5001,
+    "alternated_positions": true,
+    "wins_a": 7,
+    "wins_b": 3,
+    "draws": 0,
+    "win_rate_a": 0.7,
+    "win_rate_a_ci_95": [
+      0.3968,
+      0.8922
+    ],
+    "mean_latency_a_ms": 0.08,
+    "mean_latency_b_ms": 0.08
+  },
+  {
+    "matchup": "oth_heuristic vs oth_greedy",
+    "matches": 10,
+    "seed": 5002,
+    "alternated_positions": true,
+    "wins_a": 10,
+    "wins_b": 0,
+    "draws": 0,
+    "win_rate_a": 1.0,
+    "win_rate_a_ci_95": [
+      0.7225,
+      1.0
+    ],
+    "mean_latency_a_ms": 2.51,
+    "mean_latency_b_ms": 0.09
+  },
+  {
+    "matchup": "oth_alphabeta vs oth_greedy",
+    "matches": 6,
+    "seed": 5003,
+    "alternated_positions": true,
+    "wins_a": 6,
+    "wins_b": 0,
+    "draws": 0,
+    "win_rate_a": 1.0,
+    "win_rate_a_ci_95": [
+      0.6097,
+      1.0
+    ],
+    "mean_latency_a_ms": 5.86,
+    "mean_latency_b_ms": 0.09
+  },
+  {
+    "matchup": "oth_mcts vs oth_random",
+    "matches": 6,
+    "seed": 5004,
+    "alternated_positions": true,
+    "wins_a": 6,
+    "wins_b": 0,
+    "draws": 0,
+    "win_rate_a": 1.0,
+    "win_rate_a_ci_95": [
+      0.6097,
+      1.0
+    ],
+    "mean_latency_a_ms": 274.98,
+    "mean_latency_b_ms": 0.09
+  },
+  {
+    "matchup": "oth_mcts vs oth_greedy",
+    "matches": 6,
+    "seed": 5005,
+    "alternated_positions": true,
+    "wins_a": 5,
+    "wins_b": 1,
+    "draws": 0,
+    "win_rate_a": 0.8333,
+    "win_rate_a_ci_95": [
+      0.4365,
+      0.9699
+    ],
+    "mean_latency_a_ms": 272.69,
+    "mean_latency_b_ms": 0.11
+  }
+]

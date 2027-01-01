@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import agents, analytics, benchmarks, games, gridworld, health
+from app.api import agents, analytics, benchmarks, game2048, games, gridworld, health, othello
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.security.middleware import SecurityMiddleware
@@ -65,6 +65,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(agents.router)
     app.include_router(games.router)
+    app.include_router(othello.router)
+    app.include_router(game2048.router)
     app.include_router(gridworld.router)
     app.include_router(benchmarks.router)
     app.include_router(analytics.router)

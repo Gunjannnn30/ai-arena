@@ -109,17 +109,26 @@ def create_benchmark(
             detail=f"Max matches per benchmark is {settings.max_benchmark_matches}.",
         )
 
+    is_head_to_head = payload.game in ("connect_four", "othello")
     valid_agents = {a.agent_id: a for a in list_all_agents() if a.game == payload.game}
     if payload.agent_a not in valid_agents:
         raise HTTPException(status_code=400, detail=f"Invalid agent_a '{payload.agent_a}' for {payload.game}.")
-    if payload.game == "connect_four":
+    if is_head_to_head:
         if not payload.agent_b or payload.agent_b not in valid_agents:
-            raise HTTPException(status_code=400, detail="Connect Four benchmarks require a valid agent_b.")
+            raise HTTPException(status_code=400, detail=f"{payload.game} benchmarks require a valid agent_b.")
         if not valid_agents[payload.agent_a].available or not valid_agents[payload.agent_b].available:
             raise HTTPException(
                 status_code=400,
                 detail="One of the selected agents requires an API key that is not configured.",
             )
+
+    import os
+    effective_matches = payload.matches
+    if os.environ.get("VERCEL") and payload.game in ("othello", "2048") and effective_matches > 24:
+        raise HTTPException(
+            status_code=400,
+            detail="On serverless deployments, Othello and 2048 inline batches are capped at 24 matches/episodes per request.",
+        )
 
     run = BenchmarkRun(
         session_id=sess.id,
@@ -128,18 +137,20 @@ def create_benchmark(
         name=payload.name,
         game=payload.game,
         agent_a=payload.agent_a,
-        agent_b=payload.agent_b if payload.game == "connect_four" else None,
+        agent_b=payload.agent_b if is_head_to_head else None,
         status="queued",
         seed=payload.seed,
-        total_matches=payload.matches,
+        total_matches=effective_matches,
         completed_matches=0,
         config_json={
             "depth_a": payload.depth_a,
             "depth_b": payload.depth_b,
+            "simulations_a": payload.simulations_a,
+            "simulations_b": payload.simulations_b,
             "time_limit_ms": payload.time_limit_ms,
             "grid_map_id": payload.grid_map_id,
             "grid_size": payload.grid_size,
-            "alternated_positions": payload.game == "connect_four",
+            "alternated_positions": is_head_to_head,
         },
     )
     db.add(run)

@@ -1,0 +1,67 @@
+[
+  {
+    "agent_id": "g2048_random",
+    "depth": 0,
+    "episodes": 12,
+    "seed": 7001,
+    "mean_score": 1506.7,
+    "median_score": 1318.0,
+    "max_score": 2840,
+    "highest_tile": 256,
+    "tile_distribution": {
+      "64": 3,
+      "128": 6,
+      "256": 3
+    },
+    "mean_latency_ms": 0.04,
+    "total_chance_nodes": 0
+  },
+  {
+    "agent_id": "g2048_greedy",
+    "depth": 1,
+    "episodes": 12,
+    "seed": 7001,
+    "mean_score": 4337.3,
+    "median_score": 3526.0,
+    "max_score": 7964,
+    "highest_tile": 512,
+    "tile_distribution": {
+      "128": 3,
+      "256": 4,
+      "512": 5
+    },
+    "mean_latency_ms": 0.07,
+    "total_chance_nodes": 0
+  },
+  {
+    "agent_id": "g2048_heuristic",
+    "depth": 1,
+    "episodes": 12,
+    "seed": 7001,
+    "mean_score": 5557.3,
+    "median_score": 4900.0,
+    "max_score": 8620,
+    "highest_tile": 512,
+    "tile_distribution": {
+      "256": 7,
+      "512": 5
+    },
+    "mean_latency_ms": 0.12,
+    "total_chance_nodes": 0
+  },
+  {
+    "agent_id": "g2048_expectimax",
+    "depth": 2,
+    "episodes": 6,
+    "seed": 7001,
+    "mean_score": 10419.3,
+    "median_score": 10388.0,
+    "max_score": 10600,
+    "highest_tile": 1024,
+    "tile_distribution": {
+      "1024": 6
+    },
+    "mean_latency_ms": 4.86,
+    "total_chance_nodes": 517433
+  }
+]

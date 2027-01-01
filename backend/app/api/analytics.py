@@ -30,6 +30,8 @@ def get_analytics(request: Request, response: Response, db: Session = Depends(ge
 
     c4_summaries = []
     gw_summaries = []
+    othello_summaries = []
+    g2048_summaries = []
     for run in completed_benchmarks:
         if not run.summary_json:
             continue
@@ -42,6 +44,29 @@ def get_analytics(request: Request, response: Response, db: Session = Depends(ge
                     "sample_size": run.summary_json.get("sample_size", 0),
                     "agent_a": run.summary_json.get("agent_a", {}),
                     "agent_b": run.summary_json.get("agent_b", {}),
+                    "created_at": run.created_at.isoformat() if run.created_at else None,
+                }
+            )
+        elif run.game == "othello":
+            othello_summaries.append(
+                {
+                    "id": run.id,
+                    "name": run.name,
+                    "is_seed_baseline": run.is_seed_baseline,
+                    "sample_size": run.summary_json.get("sample_size", 0),
+                    "agent_a": run.summary_json.get("agent_a", {}),
+                    "agent_b": run.summary_json.get("agent_b", {}),
+                    "created_at": run.created_at.isoformat() if run.created_at else None,
+                }
+            )
+        elif run.game == "2048":
+            g2048_summaries.append(
+                {
+                    "id": run.id,
+                    "name": run.name,
+                    "is_seed_baseline": run.is_seed_baseline,
+                    "sample_size": run.summary_json.get("sample_size", 0),
+                    "agent_a": run.summary_json.get("agent_a", {}),
                     "created_at": run.created_at.isoformat() if run.created_at else None,
                 }
             )
@@ -87,6 +112,8 @@ def get_analytics(request: Request, response: Response, db: Session = Depends(ge
         "algorithm_performance": {
             "connect_four_benchmarks": c4_summaries,
             "gridworld_benchmarks": gw_summaries,
+            "othello_benchmarks": othello_summaries,
+            "game2048_benchmarks": g2048_summaries,
             "training_curve": training.learning_curve_json if training else [],
             "training_summary": training.summary_json if training else None,
             "heldout_evaluation": training.heldout_eval_json if training else [],
