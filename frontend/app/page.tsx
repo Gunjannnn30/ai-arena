@@ -123,11 +123,11 @@ export default function LandingPage() {
 
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-border/80">
               <div>
-                <div className="font-mono-metric text-lg font-semibold text-text-primary">2</div>
+                <div className="font-mono-metric text-lg font-semibold text-text-primary">4</div>
                 <div className="text-[11px] text-text-muted">Game Engines</div>
               </div>
               <div>
-                <div className="font-mono-metric text-lg font-semibold text-accent-secondary">9</div>
+                <div className="font-mono-metric text-lg font-semibold text-accent-secondary">18</div>
                 <div className="text-[11px] text-text-muted">Agent Interfaces</div>
               </div>
               <div>
@@ -166,22 +166,22 @@ export default function LandingPage() {
               desc: "Identical center-first move ordering and static evaluation allow exact node-count and branch-pruning comparisons.",
             },
             {
-              title: "One-Ply Heuristic",
-              tag: "Connect Four · Baseline",
-              tone: "accent" as const,
-              desc: "Scores immediate wins, forced threat blocks, center-column preference, and open 4-cell potential windows.",
-            },
-            {
-              title: "BFS & A* Search",
-              tag: "GridWorld · Planners",
+              title: "BFS, A* & Q-Learning",
+              tag: "GridWorld · Planning & RL",
               tone: "success" as const,
-              desc: "Full-map pathfinders contrasting uninformed breadth expansion with Manhattan hazard-aware A* search.",
+              desc: "Contrasts full-map pathfinders against offline-trained model-free tabular Q-learning evaluated on held-out maps.",
             },
             {
-              title: "Tabular Q-Learning",
-              tag: "GridWorld · Model-Free RL",
+              title: "MCTS (UCT Rollouts)",
+              tag: "Othello · Monte Carlo",
+              tone: "accent" as const,
+              desc: "4-phase Selection, Expansion, Simulation, and Backpropagation with forced-pass handling and root visit charts.",
+            },
+            {
+              title: "Expectimax Search",
+              tag: "2048 · Stochastic",
               tone: "warning" as const,
-              desc: "Trained offline with seeded epsilon-greedy updates, bundled with SHA-256 checksum, evaluated on held-out maps.",
+              desc: "Alternates MAX decision nodes with probability-weighted CHANCE nodes (90% tile 2, 10% tile 4) and caching.",
             },
           ].map((card) => (
             <div key={card.title} className="card-surface p-5 flex flex-col justify-between">
@@ -391,10 +391,10 @@ export default function LandingPage() {
           {/* Product Capabilities Quick Links */}
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { href: "/connect-four", icon: Gamepad2, label: "Connect Four Studio" },
-              { href: "/gridworld", icon: Grid3X3, label: "GridWorld & Q-Values" },
-              { href: "/analytics", icon: BarChart3, label: "Analytics & Learning Curves" },
-              { href: "/docs", icon: GitBranch, label: "PRD, ADRs & Algorithm Docs" },
+              { href: "/arena", icon: Gamepad2, label: "4-Game Visual Gallery" },
+              { href: "/othello", icon: Grid3X3, label: "Othello 3D & MCTS" },
+              { href: "/2048", icon: BarChart3, label: "2048 & Expectimax" },
+              { href: "/benchmarks", icon: GitBranch, label: "Benchmark Lab v2" },
             ].map((link) => {
               const Icon = link.icon;
               return (

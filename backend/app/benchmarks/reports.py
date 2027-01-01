@@ -102,7 +102,7 @@ def export_benchmark_markdown(run: BenchmarkRun) -> str:
         "",
     ]
 
-    if run.game == "connect_four":
+    if run.game in ("connect_four", "othello"):
         a = summary.get("agent_a", {})
         b = summary.get("agent_b", {})
         lines.extend(
@@ -116,11 +116,42 @@ def export_benchmark_markdown(run: BenchmarkRun) -> str:
                 f"| Win Rate (95% Wilson CI) | {a.get('win_rate', 0):.1%} {a.get('win_rate_ci_95', [])} | {b.get('win_rate', 0):.1%} {b.get('win_rate_ci_95', [])} |",
                 f"| Mean / Median / P95 Latency (ms) | {a.get('mean_latency_ms', 0)} / {a.get('median_latency_ms', 0)} / {a.get('p95_latency_ms', 0)} | {b.get('mean_latency_ms', 0)} / {b.get('median_latency_ms', 0)} / {b.get('p95_latency_ms', 0)} |",
                 f"| Nodes Explored | {a.get('nodes_explored', 0):,} | {b.get('nodes_explored', 0):,} |",
-                f"| Nodes Pruned | {a.get('nodes_pruned', 0):,} | {b.get('nodes_pruned', 0):,} |",
-                f"| Pruning Ratio | {a.get('pruning_ratio', 0):.1%} | {b.get('pruning_ratio', 0):.1%} |",
+            ]
+        )
+        if run.game == "connect_four":
+            lines.extend(
+                [
+                    f"| Nodes Pruned | {a.get('nodes_pruned', 0):,} | {b.get('nodes_pruned', 0):,} |",
+                    f"| Pruning Ratio | {a.get('pruning_ratio', 0):.1%} | {b.get('pruning_ratio', 0):.1%} |",
+                ]
+            )
+        else:
+            lines.append(
+                f"| Simulations Total | {a.get('simulations_total', 0):,} | {b.get('simulations_total', 0):,} |"
+            )
+        lines.extend(
+            [
                 "",
                 f"- **Timeout Rate:** {summary.get('timeout_rate', 0):.2%}",
-                f"- **Invalid Move Rate:** {summary.get('invalid_move_rate', 0):.2%}",
+            ]
+        )
+    elif run.game == "2048":
+        a = summary.get("agent_a", {})
+        lines.extend(
+            [
+                "## 2048 Stochastic Evaluation Summary",
+                "",
+                "| Metric | Value |",
+                "|---|---|",
+                f"| Agent | `{a.get('id', run.agent_a)}` |",
+                f"| Depth | `{a.get('depth', 'n/a')}` |",
+                f"| Mean / Median / Max Score | {a.get('mean_score', 0)} / {a.get('median_score', 0)} / {a.get('max_score', 0)} |",
+                f"| Highest Tile Observed | {a.get('highest_tile_observed', 0)} |",
+                f"| 2048 Achievement Rate (95% CI) | {a.get('rate_2048', 0):.1%} {a.get('rate_2048_ci_95', [])} |",
+                f"| Mean Moves | {a.get('mean_moves', 0)} |",
+                f"| Mean / P95 Latency (ms) | {a.get('mean_latency_ms', 0)} / {a.get('p95_latency_ms', 0)} |",
+                f"| Search Nodes / Chance Nodes | {a.get('nodes_explored', 0):,} / {a.get('chance_nodes', 0):,} |",
+                f"| Tile Distribution | `{a.get('max_tile_distribution', {})}` |",
             ]
         )
     else:

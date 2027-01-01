@@ -1,4 +1,4 @@
-export type GameType = "connect_four" | "gridworld";
+export type GameType = "connect_four" | "gridworld" | "othello" | "2048";
 export type GraphicsMode = "3d" | "2d";
 
 export interface AgentMetadata {
@@ -209,6 +209,17 @@ export interface BenchmarkAgentSummary {
   nodes_explored: number;
   nodes_pruned?: number;
   pruning_ratio?: number;
+  simulations_total?: number;
+  simulations_per_move?: number;
+  mean_score?: number;
+  median_score?: number;
+  max_score?: number;
+  highest_tile_observed?: number;
+  max_tile_distribution?: Record<string, number>;
+  rate_2048?: number;
+  rate_2048_ci_95?: [number, number];
+  mean_moves?: number;
+  chance_nodes?: number;
   training_episodes?: number;
 }
 
@@ -268,6 +279,99 @@ export interface BenchmarkRun {
   results?: BenchmarkResultRow[];
 }
 
+export interface OthelloMoveItem {
+  move_number: number;
+  player: number;
+  actor_id: string;
+  row: number;
+  col: number;
+  flipped: number[][];
+  passed_players: number[];
+  pass: boolean;
+  decision: AgentDecision | { actor: string; summary: string } | null;
+}
+
+export interface OthelloGameState {
+  id: string;
+  game_type: "othello";
+  mode: "human_vs_ai" | "ai_vs_ai" | "human_vs_human";
+  player_1_type: string;
+  player_2_type: string;
+  player_1_depth: number;
+  player_2_depth: number;
+  simulations: number;
+  seed: number;
+  size: number;
+  board: number[][];
+  current_player: 1 | 2;
+  status: "in_progress" | "player_1_win" | "player_2_win" | "draw";
+  p1_count: number;
+  p2_count: number;
+  legal_moves: number[][];
+  legal_flip_counts: Record<string, number>;
+  last_move: { row: number; col: number; player: number; actor_id: string; label?: string } | null;
+  last_passed_players: number[];
+  move_count: number;
+  version: number;
+  moves: OthelloMoveItem[];
+  state_token?: string | null;
+  updated_at?: string;
+}
+
+export interface OthelloReplayFrame {
+  step: number;
+  board: number[][];
+  p1_count: number;
+  p2_count: number;
+  last_move: { row: number; col: number; player: number; actor_id: string; flipped: number[][] } | null;
+  passed_players: number[];
+  status: string;
+  decision: AgentDecision | { actor: string; summary: string } | null;
+}
+
+export interface Game2048State {
+  id: string;
+  game_type: "2048";
+  mode: "human" | "ai";
+  agent_id: string;
+  depth: number;
+  size: number;
+  board: number[][];
+  score: number;
+  highest_tile: number;
+  move_count: number;
+  total_moves_recorded: number;
+  seed: number;
+  prob_two: number;
+  won_2048: boolean;
+  keep_playing: boolean;
+  status: "in_progress" | "game_over";
+  legal_moves: Array<"up" | "down" | "left" | "right">;
+  empty_count: number;
+  version: number;
+  moves: Array<{
+    move_number: number;
+    direction: "up" | "down" | "left" | "right";
+    actor_id: string;
+    score_gained: number;
+    score_after: number;
+    max_tile: number;
+    spawn: { row: number; col: number; value: number } | null;
+    decision: AgentDecision | { actor: string; summary: string } | null;
+  }>;
+  state_token?: string | null;
+}
+
+export interface Replay2048Frame {
+  step: number;
+  board: number[][];
+  score: number;
+  highest_tile: number;
+  direction: string | null;
+  spawn: { row: number; col: number; value: number } | null;
+  decision: AgentDecision | { actor: string; summary: string } | null;
+}
+
 export interface AnalyticsPayload {
   algorithm_performance: {
     connect_four_benchmarks: Array<{
@@ -280,6 +384,23 @@ export interface AnalyticsPayload {
       created_at: string | null;
     }>;
     gridworld_benchmarks: Array<{
+      id: string;
+      name: string;
+      is_seed_baseline: boolean;
+      sample_size: number;
+      agent_a: BenchmarkAgentSummary;
+      created_at: string | null;
+    }>;
+    othello_benchmarks?: Array<{
+      id: string;
+      name: string;
+      is_seed_baseline: boolean;
+      sample_size: number;
+      agent_a: BenchmarkAgentSummary;
+      agent_b: BenchmarkAgentSummary;
+      created_at: string | null;
+    }>;
+    game2048_benchmarks?: Array<{
       id: string;
       name: string;
       is_seed_baseline: boolean;

@@ -268,6 +268,72 @@ export default function AnalyticsPage() {
             </Card>
           ) : null}
 
+          {/* Game-separated v2 sections: Othello & 2048 */}
+          {(data?.algorithm_performance.othello_benchmarks?.length ||
+            data?.algorithm_performance.game2048_benchmarks?.length) ? (
+            <div className="grid gap-5 lg:grid-cols-2">
+              <Card className="p-5 space-y-3 overflow-x-auto">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-base font-semibold">Othello Benchmark Results</h3>
+                  <Badge tone="cyan">Head-to-Head</Badge>
+                </div>
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-text-muted">
+                      <th className="py-1.5 pr-2 font-medium">Matchup</th>
+                      <th className="py-1.5 pr-2 font-medium">n</th>
+                      <th className="py-1.5 pr-2 font-medium">Win A</th>
+                      <th className="py-1.5 font-medium">P95 ms</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono-metric">
+                    {(data?.algorithm_performance.othello_benchmarks ?? []).map((b) => (
+                      <tr key={b.id} className="border-b border-border/40 last:border-0">
+                        <td className="py-2 pr-2 font-sans text-text-primary">
+                          {formatAgentLabel(b.agent_a.id)} vs {formatAgentLabel(b.agent_b.id)}
+                        </td>
+                        <td className="py-2 pr-2">{b.sample_size}</td>
+                        <td className="py-2 pr-2 text-accent-secondary">{formatPct(b.agent_a.win_rate)}</td>
+                        <td className="py-2">{b.agent_a.p95_latency_ms}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Card>
+
+              <Card className="p-5 space-y-3 overflow-x-auto">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-base font-semibold">2048 Stochastic Results</h3>
+                  <Badge tone="warning">Separate Scale</Badge>
+                </div>
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-text-muted">
+                      <th className="py-1.5 pr-2 font-medium">Agent</th>
+                      <th className="py-1.5 pr-2 font-medium">n</th>
+                      <th className="py-1.5 pr-2 font-medium">Mean Score</th>
+                      <th className="py-1.5 font-medium">Peak Tile</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono-metric">
+                    {(data?.algorithm_performance.game2048_benchmarks ?? []).map((b) => (
+                      <tr key={b.id} className="border-b border-border/40 last:border-0">
+                        <td className="py-2 pr-2 font-sans text-text-primary">
+                          {formatAgentLabel(b.agent_a.id)}
+                        </td>
+                        <td className="py-2 pr-2">{b.sample_size}</td>
+                        <td className="py-2 pr-2 text-accent-secondary">
+                          {b.agent_a.mean_score?.toLocaleString() ?? "—"}
+                        </td>
+                        <td className="py-2 text-warning">{b.agent_a.highest_tile_observed ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Card>
+            </div>
+          ) : null}
+
           {/* Product Analytics (Separated!) */}
           <Card className="p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

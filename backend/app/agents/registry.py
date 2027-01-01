@@ -8,7 +8,22 @@ from app.agents.connect_four_agents import (
     MinimaxConnectFourAgent,
     RandomConnectFourAgent,
 )
+from app.agents.expectimax.game2048_agents import (
+    Expectimax2048Agent,
+    Game2048Agent,
+    Greedy2048Agent,
+    Heuristic2048Agent,
+    Random2048Agent,
+)
 from app.agents.llm_agent import OptionalLLMConnectFourAgent
+from app.agents.mcts.othello_agents import (
+    AlphaBetaOthelloAgent,
+    GreedyOthelloAgent,
+    HeuristicOthelloAgent,
+    MCTSOthelloAgent,
+    OthelloAgent,
+    RandomOthelloAgent,
+)
 from app.config import get_settings
 
 
@@ -40,9 +55,36 @@ def get_connect_four_agent(agent_id: str) -> ConnectFourAgent:
     raise ValueError(f"Unknown Connect Four agent: '{agent_id}'.")
 
 
+def get_othello_agent(agent_id: str) -> OthelloAgent:
+    if agent_id == "oth_random":
+        return RandomOthelloAgent()
+    if agent_id == "oth_greedy":
+        return GreedyOthelloAgent()
+    if agent_id == "oth_heuristic":
+        return HeuristicOthelloAgent()
+    if agent_id == "oth_alphabeta":
+        return AlphaBetaOthelloAgent()
+    if agent_id == "oth_mcts":
+        return MCTSOthelloAgent()
+    raise ValueError(f"Unknown Othello agent: '{agent_id}'.")
+
+
+def get_2048_agent(agent_id: str) -> Game2048Agent:
+    if agent_id == "g2048_random":
+        return Random2048Agent()
+    if agent_id == "g2048_greedy":
+        return Greedy2048Agent()
+    if agent_id == "g2048_heuristic":
+        return Heuristic2048Agent()
+    if agent_id == "g2048_expectimax":
+        return Expectimax2048Agent()
+    raise ValueError(f"Unknown 2048 agent: '{agent_id}'.")
+
+
 def list_all_agents() -> list[AgentMetadata]:
     llm = get_llm_agent()
     return [
+        # --- Connect Four ---
         AgentMetadata(
             agent_id="c4_random",
             name="Seeded Random",
@@ -110,6 +152,7 @@ def list_all_agents() -> list[AgentMetadata]:
             requires_api_key=True,
             available=llm.is_available,
         ),
+        # --- GridWorld ---
         AgentMetadata(
             agent_id="gw_random",
             name="Random Walker",
@@ -161,5 +204,124 @@ def list_all_agents() -> list[AgentMetadata]:
             strengths=["Learns hazard-avoiding policy solely from reward feedback"],
             limitations=["Tabular policy generalizes poorly to unseen obstacle layouts"],
             default_config={"epsilon": 0.0, "artifact": "qtable-8x8-v1"},
+        ),
+        # --- Othello / Reversi ---
+        AgentMetadata(
+            agent_id="oth_random",
+            name="Seeded Random (Othello)",
+            game="othello",
+            algorithm="seeded_random",
+            version="1.0.0",
+            category="baseline",
+            info_access="full_board",
+            description="Uniform seeded random choice across legal 8-direction capturing moves.",
+            strengths=["Reproducible floor baseline", "Instant response"],
+            limitations=["Ignores corners, edges, and mobility"],
+            default_config={"seed": 42},
+        ),
+        AgentMetadata(
+            agent_id="oth_greedy",
+            name="Greedy Flips",
+            game="othello",
+            algorithm="greedy_flips",
+            version="1.0.0",
+            category="heuristic",
+            info_access="full_board",
+            description="Selects the legal move capturing the maximum number of discs immediately.",
+            strengths=["Simple intuitive baseline", "Strong only in final 2–3 plies"],
+            limitations=["Early disc greed creates frontier discs and surrenders corners"],
+            default_config={"criterion": "max_immediate_flips"},
+        ),
+        AgentMetadata(
+            agent_id="oth_heuristic",
+            name="Strategic Heuristic",
+            game="othello",
+            algorithm="strategic_heuristic",
+            version="1.0.0",
+            category="heuristic",
+            info_access="full_board",
+            description="Scores legal positions using corner occupancy, positional weight matrix, mobility, frontier penalty, and endgame parity.",
+            strengths=["Avoids X/C-square traps", "Fast one-ply strategic play"],
+            limitations=["No multi-ply tactical lookahead"],
+            default_config={"features": ["corners", "weights", "mobility", "frontier"]},
+        ),
+        AgentMetadata(
+            agent_id="oth_alphabeta",
+            name="Alpha-Beta (Othello)",
+            game="othello",
+            algorithm="alpha_beta",
+            version="1.0.0",
+            category="search",
+            info_access="full_board",
+            description="Depth-bounded alpha-beta search ordered by positional weights with forced-pass handling.",
+            strengths=["Strong tactical play", "Exploits positional heuristic deeply"],
+            limitations=["Depth bounded on serverless CPU"],
+            default_config={"depth": 3, "time_limit_ms": 2000},
+        ),
+        AgentMetadata(
+            agent_id="oth_mcts",
+            name="MCTS (UCT Rollouts)",
+            game="othello",
+            algorithm="mcts_uct",
+            version="1.0.0",
+            category="search",
+            info_access="full_board",
+            description="Genuine 4-phase Monte Carlo Tree Search (UCT Selection, Expansion, uniform random Simulation, Backpropagation). Not trained RL.",
+            strengths=["Anytime budgeted search", "Requires no hand-coded positional matrix"],
+            limitations=["Uniform random rollouts have high variance at low iteration counts"],
+            default_config={"simulations": 160, "exploration_c": 1.414, "time_limit_ms": 2500},
+        ),
+        # --- 2048 ---
+        AgentMetadata(
+            agent_id="g2048_random",
+            name="Random Legal Slide",
+            game="2048",
+            algorithm="seeded_random",
+            version="1.0.0",
+            category="baseline",
+            info_access="full_board",
+            description="Uniform seeded choice among directions causing tile movement or merges.",
+            strengths=["Zero-cost baseline"],
+            limitations=["Destroys monotonicity immediately"],
+            default_config={"seed": 42},
+        ),
+        AgentMetadata(
+            agent_id="g2048_greedy",
+            name="Greedy Score",
+            game="2048",
+            algorithm="greedy_score",
+            version="1.0.0",
+            category="heuristic",
+            info_access="full_board",
+            description="Selects the direction maximizing immediate merge points, breaking ties by empty cells.",
+            strengths=["Captures immediate pairs"],
+            limitations=["Strands high tiles in the center"],
+            default_config={"criterion": "max_immediate_merge_score"},
+        ),
+        AgentMetadata(
+            agent_id="g2048_heuristic",
+            name="Corner Heuristic",
+            game="2048",
+            algorithm="one_ply_heuristic",
+            version="1.0.0",
+            category="heuristic",
+            info_access="full_board",
+            description="Balances empty cells, snake-gradient corner anchor, smoothness, and monotonicity in one ply.",
+            strengths=["Very fast and surprisingly strong"],
+            limitations=["Ignores future random tile spawns"],
+            default_config={"features": ["empty_cells", "smoothness", "monotonicity", "corner_anchor"]},
+        ),
+        AgentMetadata(
+            agent_id="g2048_expectimax",
+            name="Expectimax Search",
+            game="2048",
+            algorithm="expectimax",
+            version="1.0.0",
+            category="search",
+            info_access="full_board",
+            description="Stochastic search alternating MAX decision nodes and probability-weighted CHANCE nodes (90% tile 2, 10% tile 4) with caching.",
+            strengths=["Models spawn uncertainty explicitly", "Best high-tile performance"],
+            limitations=["Caps empty-cell branching when >6 cells are empty (disclosed)"],
+            default_config={"depth": 2, "prob_two": 0.9, "max_nodes": 1800, "max_chance_cells": 6},
         ),
     ]

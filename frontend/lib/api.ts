@@ -3,9 +3,13 @@ import type {
   AgentMetadata,
   AnalyticsPayload,
   BenchmarkRun,
+  Game2048State,
   GameState,
   GridRunResult,
   GridWorldMapData,
+  OthelloGameState,
+  OthelloReplayFrame,
+  Replay2048Frame,
   ReplayFrame,
   TrainingSummary,
 } from "./types";
@@ -13,7 +17,7 @@ import type {
 const PROXY_BASE = "/api/proxy";
 const GAME_TOKENS = new Map<string, string>();
 
-function storeGameToken(game: GameState | undefined): void {
+function storeGameToken(game: { id?: string; state_token?: string | null } | undefined): void {
   if (game?.id && game.state_token) {
     GAME_TOKENS.set(game.id, game.state_token);
   }
@@ -175,13 +179,15 @@ export const api = {
   getBenchmark: (id: string) => apiFetch<BenchmarkRun>(`/api/v1/benchmarks/${id}`),
   createBenchmark: (payload: {
     name: string;
-    game: "connect_four" | "gridworld";
+    game: "connect_four" | "gridworld" | "othello" | "2048";
     agent_a: string;
     agent_b?: string;
     matches: number;
     seed: number;
     depth_a?: number;
     depth_b?: number;
+    simulations_a?: number;
+    simulations_b?: number;
     time_limit_ms?: number;
     grid_size?: 5 | 8 | 12;
     grid_map_id?: string;
@@ -190,6 +196,114 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  // --- Othello ---
+  createOthelloGame: async (payload: {
+    mode: "human_vs_ai" | "ai_vs_ai" | "human_vs_human";
+    player_1_type: string;
+    player_2_type: string;
+    player_1_depth: number;
+    player_2_depth: number;
+    simulations: number;
+    seed: number;
+  }) => {
+    const g = await apiFetch<OthelloGameState>("/api/v1/othello/games", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  othelloMove: async (id: string, row: number, col: number, expected_version?: number) => {
+    const g = await apiFetch<OthelloGameState>(`/api/v1/othello/games/${id}/move`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+      body: JSON.stringify({ row, col, expected_version }),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  othelloAgentStep: async (
+    id: string,
+    payload: { depth?: number; simulations?: number; time_limit_ms?: number; expected_version?: number; include_tree?: boolean } = {}
+  ) => {
+    const r = await apiFetch<{ game: OthelloGameState; decision: AgentDecision }>(
+      `/api/v1/othello/games/${id}/agent-step`,
+      {
+        method: "POST",
+        headers: gameTokenHeader(id),
+        body: JSON.stringify(payload),
+      }
+    );
+    storeGameToken(r.game);
+    return r;
+  },
+  othelloUndo: async (id: string) => {
+    const g = await apiFetch<OthelloGameState>(`/api/v1/othello/games/${id}/undo`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  othelloReplay: (id: string) =>
+    apiFetch<{ game_id: string; total_steps: number; frames: OthelloReplayFrame[] }>(
+      `/api/v1/othello/games/${id}/replay`,
+      { headers: gameTokenHeader(id) }
+    ),
+
+  // --- 2048 ---
+  create2048Game: async (payload: {
+    mode: "human" | "ai";
+    agent_id: string;
+    depth: number;
+    seed: number;
+    prob_two?: number;
+  }) => {
+    const g = await apiFetch<Game2048State>("/api/v1/2048/games", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  move2048: async (id: string, direction: "up" | "down" | "left" | "right", expected_version?: number) => {
+    const g = await apiFetch<Game2048State>(`/api/v1/2048/games/${id}/move`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+      body: JSON.stringify({ direction, expected_version }),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  agentStep2048: async (
+    id: string,
+    payload: { agent_id?: string; depth?: number; time_limit_ms?: number; expected_version?: number; include_tree?: boolean } = {}
+  ) => {
+    const r = await apiFetch<{ game: Game2048State; decision: AgentDecision }>(
+      `/api/v1/2048/games/${id}/agent-step`,
+      {
+        method: "POST",
+        headers: gameTokenHeader(id),
+        body: JSON.stringify(payload),
+      }
+    );
+    storeGameToken(r.game);
+    return r;
+  },
+  undo2048: async (id: string) => {
+    const g = await apiFetch<Game2048State>(`/api/v1/2048/games/${id}/undo`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  replay2048: (id: string) =>
+    apiFetch<{ game_id: string; total_steps: number; frames: Replay2048Frame[] }>(
+      `/api/v1/2048/games/${id}/replay`,
+      { headers: gameTokenHeader(id) }
+    ),
   cancelBenchmark: (id: string) =>
     apiFetch<BenchmarkRun>(`/api/v1/benchmarks/${id}/cancel`, { method: "POST" }),
   exportUrl: (id: string, format: "json" | "csv" | "md") =>

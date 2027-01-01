@@ -142,6 +142,42 @@ def seed_initial_data(db: Session, run_baseline_benchmarks: bool = True) -> None
             "seed": 4004,
             "config_json": {"grid_size": 8, "grid_map_id": None},
         },
+        {
+            "name": "Baseline: Othello Heuristic vs Greedy",
+            "game": "othello",
+            "agent_a": "oth_heuristic",
+            "agent_b": "oth_greedy",
+            "total_matches": 8,
+            "seed": 5005,
+            "config_json": {"depth_a": 1, "depth_b": 1, "simulations_a": 40, "simulations_b": 40, "time_limit_ms": 1200, "alternated_positions": True},
+        },
+        {
+            "name": "Baseline: Othello MCTS (60 sims) vs Random",
+            "game": "othello",
+            "agent_a": "oth_mcts",
+            "agent_b": "oth_random",
+            "total_matches": 6,
+            "seed": 6006,
+            "config_json": {"depth_a": 1, "depth_b": 0, "simulations_a": 60, "simulations_b": 40, "time_limit_ms": 1500, "alternated_positions": True},
+        },
+        {
+            "name": "Baseline: 2048 Heuristic (8 Episodes)",
+            "game": "2048",
+            "agent_a": "g2048_heuristic",
+            "agent_b": None,
+            "total_matches": 8,
+            "seed": 7007,
+            "config_json": {"depth_a": 1, "time_limit_ms": 400},
+        },
+        {
+            "name": "Baseline: 2048 Random Baseline (8 Episodes)",
+            "game": "2048",
+            "agent_a": "g2048_random",
+            "agent_b": None,
+            "total_matches": 8,
+            "seed": 7007,
+            "config_json": {"depth_a": 0, "time_limit_ms": 400},
+        },
     ]
 
     for spec in baseline_specs:

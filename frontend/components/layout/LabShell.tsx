@@ -7,9 +7,11 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  CircleDot,
   Cpu,
   FlaskConical,
   Gamepad2,
+  Grid2X2,
   Grid3X3,
   HelpCircle,
   History,
@@ -30,6 +32,8 @@ const NAV_ITEMS = [
   { href: "/arena", label: "Game Arena", icon: Swords },
   { href: "/connect-four", label: "Connect Four", icon: Gamepad2 },
   { href: "/gridworld", label: "GridWorld", icon: Grid3X3 },
+  { href: "/othello", label: "Othello", icon: CircleDot },
+  { href: "/2048", label: "2048", icon: Grid2X2 },
   { href: "/agents", label: "Agent Lab", icon: Cpu },
   { href: "/benchmarks", label: "Benchmark Lab", icon: FlaskConical },
   { href: "/history", label: "Experiment History", icon: History },
@@ -158,7 +162,7 @@ export function LabShell({ children }: { children: React.ReactNode }) {
             <h1 className="truncate font-display text-lg font-semibold tracking-tight md:text-xl">
               {title}
             </h1>
-            <Badge tone="success" className="hidden sm:inline-flex">
+            <Badge tone="success" className="hidden md:inline-flex">
               Demo Mode · Local Compute
             </Badge>
           </div>

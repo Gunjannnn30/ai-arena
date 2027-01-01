@@ -10,7 +10,7 @@ import type { AgentMetadata } from "@/lib/types";
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<AgentMetadata[]>([]);
-  const [filter, setFilter] = useState<"all" | "connect_four" | "gridworld">("all");
+  const [filter, setFilter] = useState<"all" | "connect_four" | "gridworld" | "othello" | "2048">("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,16 +30,18 @@ export default function AgentsPage() {
           <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Agent Lab</h2>
           <p className="mt-1 text-sm text-text-secondary">
             Shared agent metadata contract exposing algorithm class, observation access, strengths, and honest
-            limitations.
+            limitations across all four games.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-border bg-surface p-1 text-xs">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface p-1 text-xs">
           {(
             [
-              ["all", "All Agents"],
+              ["all", "All"],
               ["connect_four", "Connect Four"],
               ["gridworld", "GridWorld"],
+              ["othello", "Othello"],
+              ["2048", "2048"],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -74,8 +76,24 @@ export default function AgentsPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge tone={agent.game === "connect_four" ? "accent" : "success"}>
-                      {agent.game === "connect_four" ? "Connect Four" : "GridWorld"}
+                    <Badge
+                      tone={
+                        agent.game === "connect_four"
+                          ? "accent"
+                          : agent.game === "gridworld"
+                            ? "success"
+                            : agent.game === "othello"
+                              ? "cyan"
+                              : "warning"
+                      }
+                    >
+                      {agent.game === "connect_four"
+                        ? "Connect Four"
+                        : agent.game === "gridworld"
+                          ? "GridWorld"
+                          : agent.game === "othello"
+                            ? "Othello"
+                            : "2048"}
                     </Badge>
                     <Badge tone="cyan">{formatInfoAccess(agent.info_access)}</Badge>
                   </div>
@@ -124,7 +142,17 @@ export default function AgentsPage() {
                     </>
                   )}
                 </div>
-                <Link href={agent.game === "connect_four" ? "/connect-four" : "/gridworld"}>
+                <Link
+                  href={
+                    agent.game === "connect_four"
+                      ? "/connect-four"
+                      : agent.game === "gridworld"
+                        ? "/gridworld"
+                        : agent.game === "othello"
+                          ? "/othello"
+                          : "/2048"
+                  }
+                >
                   <Button variant="ghost" size="sm">
                     Try in Arena <ArrowRight className="h-3.5 w-3.5" />
                   </Button>

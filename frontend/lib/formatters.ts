@@ -28,8 +28,27 @@ export function formatAgentLabel(id: string | null | undefined): string {
     gw_bfs: "BFS Planner",
     gw_astar: "A* Search",
     gw_qlearning: "Tabular Q-Learning",
+    oth_random: "Seeded Random",
+    oth_greedy: "Greedy Flips",
+    oth_heuristic: "Strategic Heuristic",
+    oth_alphabeta: "Alpha-Beta",
+    oth_mcts: "MCTS (UCT)",
+    g2048_random: "Random Slide",
+    g2048_greedy: "Greedy Score",
+    g2048_heuristic: "Corner Heuristic",
+    g2048_expectimax: "Expectimax",
   };
   return map[id] || id;
+}
+
+export function formatGameLabel(game: string): string {
+  const map: Record<string, string> = {
+    connect_four: "Connect Four",
+    gridworld: "GridWorld",
+    othello: "Othello",
+    "2048": "2048",
+  };
+  return map[game] || game;
 }
 
 export function formatInfoAccess(access: string): string {
