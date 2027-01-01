@@ -1,0 +1,80 @@
+[
+  {
+    "position": "empty_board",
+    "depth": 3,
+    "minimax_score": 15.0,
+    "alphabeta_score": 15.0,
+    "scores_match": true,
+    "minimax_nodes": 399,
+    "alphabeta_nodes": 81,
+    "alphabeta_pruned": 66,
+    "node_reduction_pct": 79.7,
+    "minimax_ms": 19.63,
+    "alphabeta_ms": 4.09
+  },
+  {
+    "position": "empty_board",
+    "depth": 4,
+    "minimax_score": -3.5,
+    "alphabeta_score": -3.5,
+    "scores_match": true,
+    "minimax_nodes": 2800,
+    "alphabeta_nodes": 229,
+    "alphabeta_pruned": 429,
+    "node_reduction_pct": 91.82,
+    "minimax_ms": 132.72,
+    "alphabeta_ms": 8.92
+  },
+  {
+    "position": "mid_opening_3ply",
+    "depth": 3,
+    "minimax_score": 6.5,
+    "alphabeta_score": 6.5,
+    "scores_match": true,
+    "minimax_nodes": 399,
+    "alphabeta_nodes": 164,
+    "alphabeta_pruned": 60,
+    "node_reduction_pct": 58.9,
+    "minimax_ms": 20.2,
+    "alphabeta_ms": 8.96
+  },
+  {
+    "position": "mid_opening_3ply",
+    "depth": 4,
+    "minimax_score": -46.5,
+    "alphabeta_score": -46.5,
+    "scores_match": true,
+    "minimax_nodes": 2799,
+    "alphabeta_nodes": 709,
+    "alphabeta_pruned": 557,
+    "node_reduction_pct": 74.67,
+    "minimax_ms": 140.54,
+    "alphabeta_ms": 33.03
+  },
+  {
+    "position": "tactical_6ply",
+    "depth": 3,
+    "minimax_score": -100.0,
+    "alphabeta_score": -100.0,
+    "scores_match": true,
+    "minimax_nodes": 385,
+    "alphabeta_nodes": 137,
+    "alphabeta_pruned": 66,
+    "node_reduction_pct": 64.42,
+    "minimax_ms": 21.27,
+    "alphabeta_ms": 6.82
+  },
+  {
+    "position": "tactical_6ply",
+    "depth": 4,
+    "minimax_score": -124.0,
+    "alphabeta_score": -124.0,
+    "scores_match": true,
+    "minimax_nodes": 2687,
+    "alphabeta_nodes": 429,
+    "alphabeta_pruned": 508,
+    "node_reduction_pct": 84.03,
+    "minimax_ms": 123.62,
+    "alphabeta_ms": 18.18
+  }
+]

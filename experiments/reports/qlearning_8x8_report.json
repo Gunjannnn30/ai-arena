@@ -1,0 +1,406 @@
+{
+  "version": "qtable-8x8-v1",
+  "algorithm": "tabular_q_learning",
+  "trained_at": "2027-01-01T16:12:14.216673+00:00",
+  "train_map_id": "train-canonical-8x8",
+  "train_map_size": 8,
+  "reward_config": {
+    "step_penalty": -0.04,
+    "wall_penalty": -0.15,
+    "goal_reward": 10.0,
+    "bonus_reward": 2.0,
+    "hazard_penalty": -5.0
+  },
+  "config": {
+    "episodes": 800,
+    "learning_rate": 0.2,
+    "discount_factor": 0.96,
+    "epsilon_start": 1.0,
+    "epsilon_min": 0.05,
+    "epsilon_decay": 0.994,
+    "seed": 2027,
+    "max_steps_per_episode": 160
+  },
+  "summary": {
+    "train_eval_success": true,
+    "train_eval_steps": 14,
+    "train_eval_reward": 11.44,
+    "heldout_success_rate": 0.6667,
+    "heldout_mean_steps": 73.33,
+    "heldout_mean_reward": -2.53,
+    "convergence_episode_90pct": 200,
+    "states_learned": 53
+  },
+  "learning_curve": [
+    {
+      "episode_end": 20,
+      "mean_reward": -18.061,
+      "success_rate": 0.2,
+      "mean_steps": 152.5,
+      "epsilon": 0.892
+    },
+    {
+      "episode_end": 40,
+      "mean_reward": -19.7235,
+      "success_rate": 0.05,
+      "mean_steps": 155.95,
+      "epsilon": 0.7908
+    },
+    {
+      "episode_end": 60,
+      "mean_reward": -18.833,
+      "success_rate": 0.0,
+      "mean_steps": 160.0,
+      "epsilon": 0.7011
+    },
+    {
+      "episode_end": 80,
+      "mean_reward": -11.8225,
+      "success_rate": 0.0,
+      "mean_steps": 160.0,
+      "epsilon": 0.6216
+    },
+    {
+      "episode_end": 100,
+      "mean_reward": -9.231,
+      "success_rate": 0.0,
+      "mean_steps": 160.0,
+      "epsilon": 0.5511
+    },
+    {
+      "episode_end": 120,
+      "mean_reward": -6.825,
+      "success_rate": 0.15,
+      "mean_steps": 150.6,
+      "epsilon": 0.4886
+    },
+    {
+      "episode_end": 140,
+      "mean_reward": -8.039,
+      "success_rate": 0.1,
+      "mean_steps": 156.45,
+      "epsilon": 0.4332
+    },
+    {
+      "episode_end": 160,
+      "mean_reward": -9.5685,
+      "success_rate": 0.15,
+      "mean_steps": 149.5,
+      "epsilon": 0.3841
+    },
+    {
+      "episode_end": 180,
+      "mean_reward": 5.118,
+      "success_rate": 0.85,
+      "mean_steps": 80.5,
+      "epsilon": 0.3405
+    },
+    {
+      "episode_end": 200,
+      "mean_reward": 10.3195,
+      "success_rate": 1.0,
+      "mean_steps": 30.85,
+      "epsilon": 0.3019
+    },
+    {
+      "episode_end": 220,
+      "mean_reward": 10.953,
+      "success_rate": 1.0,
+      "mean_steps": 20.1,
+      "epsilon": 0.2677
+    },
+    {
+      "episode_end": 240,
+      "mean_reward": 10.9825,
+      "success_rate": 1.0,
+      "mean_steps": 20.35,
+      "epsilon": 0.2373
+    },
+    {
+      "episode_end": 260,
+      "mean_reward": 11.048,
+      "success_rate": 1.0,
+      "mean_steps": 19.4,
+      "epsilon": 0.2104
+    },
+    {
+      "episode_end": 280,
+      "mean_reward": 11.14,
+      "success_rate": 1.0,
+      "mean_steps": 18.2,
+      "epsilon": 0.1866
+    },
+    {
+      "episode_end": 300,
+      "mean_reward": 11.1335,
+      "success_rate": 1.0,
+      "mean_steps": 17.95,
+      "epsilon": 0.1654
+    },
+    {
+      "episode_end": 320,
+      "mean_reward": 11.1615,
+      "success_rate": 1.0,
+      "mean_steps": 18.35,
+      "epsilon": 0.1466
+    },
+    {
+      "episode_end": 340,
+      "mean_reward": 11.1845,
+      "success_rate": 1.0,
+      "mean_steps": 18.05,
+      "epsilon": 0.13
+    },
+    {
+      "episode_end": 360,
+      "mean_reward": 11.3435,
+      "success_rate": 1.0,
+      "mean_steps": 15.45,
+      "epsilon": 0.1153
+    },
+    {
+      "episode_end": 380,
+      "mean_reward": 11.1805,
+      "success_rate": 1.0,
+      "mean_steps": 18.15,
+      "epsilon": 0.1022
+    },
+    {
+      "episode_end": 400,
+      "mean_reward": 11.344,
+      "success_rate": 1.0,
+      "mean_steps": 15.3,
+      "epsilon": 0.0906
+    },
+    {
+      "episode_end": 420,
+      "mean_reward": 11.3215,
+      "success_rate": 1.0,
+      "mean_steps": 15.45,
+      "epsilon": 0.0803
+    },
+    {
+      "episode_end": 440,
+      "mean_reward": 11.1755,
+      "success_rate": 1.0,
+      "mean_steps": 18.55,
+      "epsilon": 0.0712
+    },
+    {
+      "episode_end": 460,
+      "mean_reward": 11.3475,
+      "success_rate": 1.0,
+      "mean_steps": 15.35,
+      "epsilon": 0.0631
+    },
+    {
+      "episode_end": 480,
+      "mean_reward": 11.409,
+      "success_rate": 1.0,
+      "mean_steps": 14.5,
+      "epsilon": 0.056
+    },
+    {
+      "episode_end": 500,
+      "mean_reward": 11.3755,
+      "success_rate": 1.0,
+      "mean_steps": 14.65,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 520,
+      "mean_reward": 11.3555,
+      "success_rate": 1.0,
+      "mean_steps": 15.15,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 540,
+      "mean_reward": 11.3775,
+      "success_rate": 1.0,
+      "mean_steps": 15.15,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 560,
+      "mean_reward": 11.4045,
+      "success_rate": 1.0,
+      "mean_steps": 14.75,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 580,
+      "mean_reward": 11.381,
+      "success_rate": 1.0,
+      "mean_steps": 15.2,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 600,
+      "mean_reward": 11.393,
+      "success_rate": 1.0,
+      "mean_steps": 14.9,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 620,
+      "mean_reward": 11.405,
+      "success_rate": 1.0,
+      "mean_steps": 14.6,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 640,
+      "mean_reward": 11.269,
+      "success_rate": 1.0,
+      "mean_steps": 16.9,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 660,
+      "mean_reward": 11.303,
+      "success_rate": 1.0,
+      "mean_steps": 16.6,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 680,
+      "mean_reward": 11.3635,
+      "success_rate": 1.0,
+      "mean_steps": 14.95,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 700,
+      "mean_reward": 11.4205,
+      "success_rate": 1.0,
+      "mean_steps": 14.35,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 720,
+      "mean_reward": 11.432,
+      "success_rate": 1.0,
+      "mean_steps": 14.2,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 740,
+      "mean_reward": 11.409,
+      "success_rate": 1.0,
+      "mean_steps": 14.5,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 760,
+      "mean_reward": 11.39,
+      "success_rate": 1.0,
+      "mean_steps": 14.7,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 780,
+      "mean_reward": 11.368,
+      "success_rate": 1.0,
+      "mean_steps": 14.7,
+      "epsilon": 0.05
+    },
+    {
+      "episode_end": 800,
+      "mean_reward": 11.3825,
+      "success_rate": 1.0,
+      "mean_steps": 14.75,
+      "epsilon": 0.05
+    }
+  ],
+  "heldout_evaluation": [
+    {
+      "map_id": "eval-shifted-wall-8x8",
+      "map_name": "Eval: Shifted Corridor 8\u00d78",
+      "shortest_path_length": 14,
+      "q_learning": {
+        "success": false,
+        "steps": 192,
+        "reward": -28.47,
+        "timed_out": true
+      },
+      "bfs": {
+        "success": true,
+        "steps": 14,
+        "reward": 11.44,
+        "visited_count": 53
+      },
+      "astar": {
+        "success": true,
+        "steps": 14,
+        "reward": 11.44,
+        "visited_count": 45
+      },
+      "random": {
+        "success": true,
+        "steps": 175,
+        "reward": -40.61,
+        "timed_out": false
+      }
+    },
+    {
+      "map_id": "eval-hazard-field-8x8",
+      "map_name": "Eval: Hazard Field 8\u00d78",
+      "shortest_path_length": 14,
+      "q_learning": {
+        "success": true,
+        "steps": 14,
+        "reward": 9.44,
+        "timed_out": false
+      },
+      "bfs": {
+        "success": true,
+        "steps": 14,
+        "reward": 9.44,
+        "visited_count": 56
+      },
+      "astar": {
+        "success": true,
+        "steps": 14,
+        "reward": 9.44,
+        "visited_count": 49
+      },
+      "random": {
+        "success": true,
+        "steps": 108,
+        "reward": -25.84,
+        "timed_out": false
+      }
+    },
+    {
+      "map_id": "eval-open-maze-8x8",
+      "map_name": "Eval: Open Maze 8\u00d78",
+      "shortest_path_length": 14,
+      "q_learning": {
+        "success": true,
+        "steps": 14,
+        "reward": 11.44,
+        "timed_out": false
+      },
+      "bfs": {
+        "success": true,
+        "steps": 14,
+        "reward": 11.44,
+        "visited_count": 56
+      },
+      "astar": {
+        "success": true,
+        "steps": 14,
+        "reward": 11.44,
+        "visited_count": 37
+      },
+      "random": {
+        "success": true,
+        "steps": 192,
+        "reward": -26.4,
+        "timed_out": false
+      }
+    }
+  ],
+  "sha256_checksum": "acd22fee1ac9098298692dec16fdadf6c2b03400ef4d9aab53560f37b801a22f"
+}

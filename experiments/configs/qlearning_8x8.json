@@ -1,0 +1,17 @@
+{
+  "experiment": "qtable-8x8-v1",
+  "algorithm": "tabular_q_learning",
+  "episodes": 800,
+  "learning_rate": 0.2,
+  "discount_factor": 0.96,
+  "epsilon_start": 1.0,
+  "epsilon_min": 0.05,
+  "epsilon_decay": 0.994,
+  "seed": 2027,
+  "train_map_id": "train-canonical-8x8",
+  "eval_map_ids": [
+    "eval-shifted-wall-8x8",
+    "eval-hazard-field-8x8",
+    "eval-open-maze-8x8"
+  ]
+}
