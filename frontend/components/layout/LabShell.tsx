@@ -162,9 +162,9 @@ export function LabShell({ children }: { children: React.ReactNode }) {
             <h1 className="truncate font-display text-lg font-semibold tracking-tight md:text-xl">
               {title}
             </h1>
-            <Badge tone="success" className="hidden md:inline-flex">
-              Demo Mode · Local Compute
-            </Badge>
+            <span className="hidden md:inline-flex">
+              <Badge tone="success">Demo Mode · Local Compute</Badge>
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
