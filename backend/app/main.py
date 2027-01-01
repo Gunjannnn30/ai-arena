@@ -50,7 +50,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "X-CSRF-Token", "X-Arena-Session"],
+        allow_headers=["Content-Type", "X-CSRF-Token", "X-Arena-Session", "X-Game-Token"],
     )
     app.add_middleware(SecurityMiddleware)
 

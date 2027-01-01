@@ -12,8 +12,11 @@ Built by **Gunjan Jain** ([@Gunjannnn30](https://github.com/Gunjannnn30)) · Zer
 <!-- LIVE_BADGES_END -->
 
 <!-- LIVE_LINKS_START -->
-- **Live Frontend:** _Deploying…_
-- **Backend API:** _Deploying…_
+- **Live Frontend (Vercel):** [https://ai-arena-web-one.vercel.app](https://ai-arena-web-one.vercel.app)
+- **Backend API (Vercel Python):** [https://ai-arena-api.vercel.app](https://ai-arena-api.vercel.app)
+- **Health Endpoint:** [https://ai-arena-api.vercel.app/health](https://ai-arena-api.vercel.app/health)
+- **Readiness Endpoint:** [https://ai-arena-api.vercel.app/ready](https://ai-arena-api.vercel.app/ready)
+- **Swagger OpenAPI Docs:** [https://ai-arena-api.vercel.app/docs](https://ai-arena-api.vercel.app/docs)
 <!-- LIVE_LINKS_END -->
 
 ---

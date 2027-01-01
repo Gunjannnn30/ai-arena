@@ -30,6 +30,8 @@ async function handleProxy(
   if (csrf) headers.set("x-csrf-token", csrf);
   const sessionHeader = req.headers.get("x-arena-session");
   if (sessionHeader) headers.set("x-arena-session", sessionHeader);
+  const gameToken = req.headers.get("x-game-token");
+  if (gameToken) headers.set("x-game-token", gameToken);
 
   let body: ArrayBuffer | undefined;
   if (req.method !== "GET" && req.method !== "HEAD") {

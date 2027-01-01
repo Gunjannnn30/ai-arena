@@ -7,14 +7,43 @@ from sqlalchemy.orm import Session
 from app.agents.registry import get_connect_four_agent
 from app.database import get_db
 from app.games.connect_four.engine import ConnectFourState, InvalidMoveError
-from app.models.entities import AuditEvent, GameMove, GameRecord
+from app.models.entities import AuditEvent, DemoSession, GameMove, GameRecord
 from app.schemas.api_schemas import AgentStepRequest, CreateGameRequest, MoveRequest
 from app.services.session import get_or_create_session
+from app.services.snapshot import sign_game_snapshot, verify_game_snapshot
 
 router = APIRouter(prefix="/api/v1/games", tags=["games"])
 
 
-def _serialize_game(game: GameRecord, include_moves: bool = True) -> dict:
+def _build_snapshot_token(game: GameRecord, session_token_hash: str | None = None) -> str:
+    return sign_game_snapshot(
+        {
+            "id": game.id,
+            "session_token_hash": session_token_hash,
+            "mode": game.mode,
+            "player_1_type": game.player_1_type,
+            "player_2_type": game.player_2_type,
+            "player_1_depth": game.player_1_depth,
+            "player_2_depth": game.player_2_depth,
+            "seed": game.seed,
+            "moves": [
+                {
+                    "col": m.col_idx,
+                    "actor_id": m.actor_id,
+                    "dt": m.decision_time_ms,
+                    "nodes": m.nodes_expanded,
+                    "pruned": m.nodes_pruned,
+                    "score": m.heuristic_score,
+                }
+                for m in sorted(game.moves, key=lambda x: x.move_number)
+            ],
+        }
+    )
+
+
+def _serialize_game(
+    game: GameRecord, include_moves: bool = True, session_token_hash: str | None = None
+) -> dict:
     state = ConnectFourState.from_board(game.board_json, game.current_player)  # type: ignore[arg-type]
     state.status = game.status  # type: ignore[assignment]
     state.winning_cells = tuple((c[0], c[1]) for c in (game.winning_cells_json or []))
@@ -53,16 +82,83 @@ def _serialize_game(game: GameRecord, include_moves: bool = True) -> dict:
         "move_count": game.move_count,
         "version": game.version,
         "moves": moves,
+        "state_token": _build_snapshot_token(game, session_token_hash) if include_moves else None,
         "created_at": game.created_at.isoformat() if game.created_at else None,
         "updated_at": game.updated_at.isoformat() if game.updated_at else None,
     }
 
 
-def _get_owned_game(game_id: str, session_id: str, db: Session) -> GameRecord:
+def _rehydrate_from_snapshot(
+    game_id: str, sess: DemoSession, token: str | None, db: Session
+) -> GameRecord | None:
+    snap = verify_game_snapshot(token)
+    if (
+        not snap
+        or snap.get("id") != game_id
+        or not snap.get("session_token_hash")
+        or snap.get("session_token_hash") != sess.token_hash
+    ):
+        return None
+    try:
+        state = ConnectFourState()
+        move_records: list[GameMove] = []
+        for idx, mv in enumerate(snap.get("moves", []), start=1):
+            res = state.apply_move(int(mv["col"]))
+            move_records.append(
+                GameMove(
+                    game_id=game_id,
+                    move_number=idx,
+                    player=res.player,
+                    actor_id=str(mv.get("actor_id", "human")),
+                    row_idx=res.row,
+                    col_idx=res.col,
+                    decision_time_ms=float(mv.get("dt", 0.0)),
+                    nodes_expanded=int(mv.get("nodes", 0)),
+                    nodes_pruned=int(mv.get("pruned", 0)),
+                    heuristic_score=mv.get("score"),
+                    decision_json=None,
+                )
+            )
+        game = GameRecord(
+            id=game_id,
+            session_id=sess.id,
+            game_type="connect_four",
+            mode=str(snap["mode"]),
+            player_1_type=str(snap["player_1_type"]),
+            player_2_type=str(snap["player_2_type"]),
+            player_1_depth=int(snap["player_1_depth"]),
+            player_2_depth=int(snap["player_2_depth"]),
+            seed=int(snap["seed"]),
+            status=state.status,
+            current_player=state.current_player,
+            board_json=state.board,
+            winning_cells_json=[list(c) for c in state.winning_cells],
+            move_count=state.move_count,
+            version=state.move_count + 1,
+        )
+        db.add(game)
+        db.flush()
+        db.add_all(move_records)
+        db.commit()
+        db.refresh(game)
+        return game
+    except Exception:
+        db.rollback()
+        return None
+
+
+def _get_owned_game(
+    game_id: str, sess: DemoSession, db: Session, request: Request | None = None
+) -> GameRecord:
     game = db.get(GameRecord, game_id)
-    if not game or game.session_id != session_id:
-        raise HTTPException(status_code=404, detail="Game not found in current session.")
-    return game
+    if game and game.session_id == sess.id:
+        return game
+    if not game and request is not None:
+        token = request.headers.get("X-Game-Token")
+        rehydrated = _rehydrate_from_snapshot(game_id, sess, token, db)
+        if rehydrated:
+            return rehydrated
+    raise HTTPException(status_code=404, detail="Game not found in current session.")
 
 
 @router.get("")
@@ -119,14 +215,14 @@ def create_game(
     db.add(AuditEvent(session_id=sess.id, event_type="demo_started", payload_json={"mode": payload.mode}))
     db.commit()
     db.refresh(game)
-    return _serialize_game(game)
+    return _serialize_game(game, session_token_hash=sess.token_hash)
 
 
 @router.get("/{game_id}")
 def get_game(game_id: str, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     sess = get_or_create_session(request, response, db)
-    game = _get_owned_game(game_id, sess.id, db)
-    return _serialize_game(game)
+    game = _get_owned_game(game_id, sess, db, request)
+    return _serialize_game(game, session_token_hash=sess.token_hash)
 
 
 @router.post("/{game_id}/move")
@@ -138,7 +234,7 @@ def make_human_move(
     db: Session = Depends(get_db),
 ) -> dict:
     sess = get_or_create_session(request, response, db)
-    game = _get_owned_game(game_id, sess.id, db)
+    game = _get_owned_game(game_id, sess, db, request)
 
     if payload.expected_version is not None and game.version != payload.expected_version:
         raise HTTPException(
@@ -196,7 +292,7 @@ def make_human_move(
 
     db.commit()
     db.refresh(game)
-    return _serialize_game(game)
+    return _serialize_game(game, session_token_hash=sess.token_hash)
 
 
 @router.post("/{game_id}/agent-step")
@@ -208,7 +304,7 @@ def run_agent_step(
     db: Session = Depends(get_db),
 ) -> dict:
     sess = get_or_create_session(request, response, db)
-    game = _get_owned_game(game_id, sess.id, db)
+    game = _get_owned_game(game_id, sess, db, request)
 
     if payload.expected_version is not None and game.version != payload.expected_version:
         raise HTTPException(
@@ -279,7 +375,7 @@ def run_agent_step(
 
     db.commit()
     db.refresh(game)
-    return {"game": _serialize_game(game), "decision": decision_dict}
+    return {"game": _serialize_game(game, session_token_hash=sess.token_hash), "decision": decision_dict}
 
 
 @router.post("/{game_id}/undo")
@@ -290,7 +386,7 @@ def undo_last_move(
     db: Session = Depends(get_db),
 ) -> dict:
     sess = get_or_create_session(request, response, db)
-    game = _get_owned_game(game_id, sess.id, db)
+    game = _get_owned_game(game_id, sess, db, request)
 
     if game.move_count == 0:
         raise HTTPException(status_code=400, detail="No moves to undo.")
@@ -317,7 +413,7 @@ def undo_last_move(
     game.version += 1
     db.commit()
     db.refresh(game)
-    return _serialize_game(game)
+    return _serialize_game(game, session_token_hash=sess.token_hash)
 
 
 @router.get("/{game_id}/events")
@@ -325,7 +421,7 @@ def get_game_events(
     game_id: str, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> dict:
     sess = get_or_create_session(request, response, db)
-    game = _get_owned_game(game_id, sess.id, db)
+    game = _get_owned_game(game_id, sess, db, request)
     return {
         "game_id": game.id,
         "status": game.status,
@@ -351,7 +447,7 @@ def get_game_replay(
     game_id: str, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> dict:
     sess = get_or_create_session(request, response, db)
-    game = _get_owned_game(game_id, sess.id, db)
+    game = _get_owned_game(game_id, sess, db, request)
     state = ConnectFourState()
     frames = [
         {

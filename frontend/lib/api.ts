@@ -11,6 +11,18 @@ import type {
 } from "./types";
 
 const PROXY_BASE = "/api/proxy";
+const GAME_TOKENS = new Map<string, string>();
+
+function storeGameToken(game: GameState | undefined): void {
+  if (game?.id && game.state_token) {
+    GAME_TOKENS.set(game.id, game.state_token);
+  }
+}
+
+function gameTokenHeader(id: string): Record<string, string> {
+  const tok = GAME_TOKENS.get(id);
+  return tok ? { "X-Game-Token": tok } : {};
+}
 
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -58,29 +70,55 @@ export const api = {
       game ? `/api/v1/agents?game=${encodeURIComponent(game)}` : "/api/v1/agents"
     ),
   listGames: () => apiFetch<{ games: GameState[] }>("/api/v1/games"),
-  createGame: (payload: {
+  createGame: async (payload: {
     mode: "human_vs_ai" | "ai_vs_ai" | "human_vs_human";
     player_1_type: string;
     player_2_type: string;
     player_1_depth: number;
     player_2_depth: number;
     seed: number;
-  }) => apiFetch<GameState>("/api/v1/games", { method: "POST", body: JSON.stringify(payload) }),
-  getGame: (id: string) => apiFetch<GameState>(`/api/v1/games/${id}`),
-  makeMove: (id: string, column: number, expected_version?: number) =>
-    apiFetch<GameState>(`/api/v1/games/${id}/move`, {
-      method: "POST",
-      body: JSON.stringify({ column, expected_version }),
-    }),
-  agentStep: (
-    id: string,
-    payload: { depth?: number; time_limit_ms?: number; expected_version?: number; include_tree?: boolean } = {}
-  ) =>
-    apiFetch<{ game: GameState; decision: AgentDecision }>(`/api/v1/games/${id}/agent-step`, {
+  }) => {
+    const g = await apiFetch<GameState>("/api/v1/games", {
       method: "POST",
       body: JSON.stringify(payload),
-    }),
-  undoMove: (id: string) => apiFetch<GameState>(`/api/v1/games/${id}/undo`, { method: "POST" }),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  getGame: async (id: string) => {
+    const g = await apiFetch<GameState>(`/api/v1/games/${id}`, { headers: gameTokenHeader(id) });
+    storeGameToken(g);
+    return g;
+  },
+  makeMove: async (id: string, column: number, expected_version?: number) => {
+    const g = await apiFetch<GameState>(`/api/v1/games/${id}/move`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+      body: JSON.stringify({ column, expected_version }),
+    });
+    storeGameToken(g);
+    return g;
+  },
+  agentStep: async (
+    id: string,
+    payload: { depth?: number; time_limit_ms?: number; expected_version?: number; include_tree?: boolean } = {}
+  ) => {
+    const r = await apiFetch<{ game: GameState; decision: AgentDecision }>(`/api/v1/games/${id}/agent-step`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+      body: JSON.stringify(payload),
+    });
+    storeGameToken(r.game);
+    return r;
+  },
+  undoMove: async (id: string) => {
+    const g = await apiFetch<GameState>(`/api/v1/games/${id}/undo`, {
+      method: "POST",
+      headers: gameTokenHeader(id),
+    });
+    storeGameToken(g);
+    return g;
+  },
   getReplay: (id: string) =>
     apiFetch<{
       game_id: string;
@@ -89,7 +127,7 @@ export const api = {
       player_2_type: string;
       total_steps: number;
       frames: ReplayFrame[];
-    }>(`/api/v1/games/${id}/replay`),
+    }>(`/api/v1/games/${id}/replay`, { headers: gameTokenHeader(id) }),
 
   listGridMaps: () =>
     apiFetch<{ presets: GridWorldMapData[]; custom: GridWorldMapData[] }>("/api/v1/gridworld/maps"),
