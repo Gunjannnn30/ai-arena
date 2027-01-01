@@ -1,0 +1,49 @@
+name: E2E Playwright
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend deps
+        working-directory: backend
+        run: pip install -r requirements.txt
+      - name: Install frontend deps & Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci --legacy-peer-deps
+          npx playwright install --with-deps chromium
+      - name: Run Playwright E2E
+        env:
+          DATABASE_URL: sqlite:///./e2e_test.db
+          BACKEND_API_URL: http://127.0.0.1:8000
+          COOKIE_SECURE: "false"
+        run: |
+          cd backend
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          BACKEND_PID=$!
+          cd ../frontend
+          npm run build
+          npm run start &
+          FRONTEND_PID=$!
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:8000/health && curl -sf http://127.0.0.1:3000 && break; sleep 1; done
+          npx playwright test
+          kill $BACKEND_PID $FRONTEND_PID || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/test-results
