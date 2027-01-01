@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.entities import AuditEvent, BenchmarkRun, GameRecord, TrainingRun
 from app.schemas.api_schemas import TrackEventRequest
-from app.services.session import get_or_create_session
+from app.services.session import get_optional_session, get_or_create_session
 
 router = APIRouter(prefix="/api/v1", tags=["analytics"])
 
@@ -149,12 +149,13 @@ def get_analytics(request: Request, response: Response, db: Session = Depends(ge
 def track_event(
     payload: TrackEventRequest,
     request: Request,
-    response: Response,
     db: Session = Depends(get_db),
 ) -> dict:
-    sess = get_or_create_session(request, response, db)
+    # Use optional session so fire-and-forget telemetry beacons never mint/overwrite
+    # a session cookie racing with concurrent game creation requests.
+    sess = get_optional_session(request, db)
     ev = AuditEvent(
-        session_id=sess.id,
+        session_id=sess.id if sess else None,
         event_type=payload.event_type,
         is_synthetic=False,
         payload_json=payload.payload,
