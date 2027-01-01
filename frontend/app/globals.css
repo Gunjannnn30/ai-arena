@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg: #080d18;
+  --bg-secondary: #101827;
+  --surface: #151f30;
+  --surface-elevated: #1b283b;
+  --border: #29384e;
+  --accent: #6d5ef9;
+  --accent-hover: #7f72ff;
+  --accent-secondary: #30c5ff;
+  --success: #22c98b;
+  --warning: #f5b942;
+  --error: #f05d72;
+  --text-primary: #f1f5ff;
+  --text-secondary: #a7b5ca;
+  --text-muted: #77869d;
+  --ring: #6d5ef9;
+}
+
+[data-theme="light"] {
+  --bg: #f5f7fc;
+  --bg-secondary: #edf1f8;
+  --surface: #ffffff;
+  --surface-elevated: #f8faff;
+  --border: #dce3ee;
+  --accent: #5546d9;
+  --accent-hover: #4637c4;
+  --accent-secondary: #0284c7;
+  --success: #0f9f6e;
+  --warning: #b7791f;
+  --error: #d13850;
+  --text-primary: #172033;
+  --text-secondary: #52627a;
+  --text-muted: #64748b;
+  --ring: #5546d9;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-secondary: var(--bg-secondary);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.lab-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.card-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.card-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.font-display {
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-mono-metric {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
